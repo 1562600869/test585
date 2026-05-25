@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>随机决策轮盘</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Noto+Sans+SC:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            font-family: 'Noto Sans SC', 'Poppins', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 32px;
+            padding: 40px;
+            box-shadow: 
+                0 30px 60px -15px rgba(50, 50, 93, 0.3),
+                0 18px 36px -18px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.8);
+            max-width: 900px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #6b7280;
+            font-size: 1rem;
+            margin-bottom: 32px;
+            font-weight: 400;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: start;
+        }
+
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .label {
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .label .emoji {
+            font-size: 1.2rem;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 16px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            resize: vertical;
+            transition: all 0.3s ease;
+            background: #f9fafb;
+            line-height: 1.8;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea::placeholder {
+            color: #9ca3af;
+        }
+
+        .wheel-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .wheel-wrapper {
+            position: relative;
+            width: 360px;
+            height: 360px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.2));
+        }
+
+        .pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 35px solid #ef4444;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+            z-index: 10;
+        }
+
+        .pointer::after {
+            content: '';
+            position: absolute;
+            top: -45px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background: #ef4444;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(239, 68, 68, 0.5);
+        }
+
+        .spin-btn {
+            padding: 16px 48px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: white;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 
+                0 10px 25px -5px rgba(245, 87, 108, 0.4),
+                0 8px 10px -6px rgba(245, 87, 108, 0.3);
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .spin-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .spin-btn:hover::before {
+            left: 100%;
+        }
+
+        .spin-btn:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 
+                0 20px 40px -5px rgba(245, 87, 108, 0.5),
+                0 10px 20px -6px rgba(245, 87, 108, 0.4);
+        }
+
+        .spin-btn:active:not(:disabled) {
+            transform: translateY(-1px) scale(0.98);
+        }
+
+        .spin-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-display {
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 32px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 700;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .result-display.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .history-section {
+            margin-top: 40px;
+            padding-top: 32px;
+            border-top: 2px dashed #e5e7eb;
+        }
+
+        .history-title {
+            font-weight: 600;
+            color: #374151;
+            font-size: 1rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .history-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .history-item {
+            padding: 10px 20px;
+            background: #f3f4f6;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            color: #4b5563;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .history-item.latest {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            animation: bounceIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .history-item .index {
+            width: 24px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .history-item:not(.latest) .index {
+            background: #d1d5db;
+            color: #6b7280;
+        }
+
+        .empty-history {
+            color: #9ca3af;
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+
+        @keyframes bounceIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.3);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 24px;
+                border-radius: 24px;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 32px;
+            }
+
+            .wheel-wrapper {
+                width: 300px;
+                height: 300px;
+            }
+
+            textarea {
+                min-height: 150px;
+            }
+
+            .spin-btn {
+                padding: 14px 40px;
+                font-size: 1.1rem;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .wheel-wrapper {
+                width: 260px;
+                height: 260px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎡 随机决策轮盘</h1>
+        <p class="subtitle">让命运帮你做选择，告别选择困难症</p>
+
+        <div class="main-content">
+            <div class="input-section">
+                <label class="label">
+                    <span class="emoji">📝</span>
+                    输入选项（每行一个）
+                </label>
+                <textarea id="optionsInput" placeholder="例如：&#10;吃火锅&#10;吃烧烤&#10;吃日料&#10;吃川菜"></textarea>
+            </div>
+
+            <div class="wheel-section">
+                <div class="wheel-wrapper">
+                    <div class="pointer"></div>
+                    <canvas id="wheelCanvas" width="400" height="400"></canvas>
+                </div>
+                <button class="spin-btn" id="spinBtn">🎲 转动</button>
+                <div class="result-display" id="resultDisplay"></div>
+            </div>
+        </div>
+
+        <div class="history-section">
+            <div class="history-title">
+                <span class="emoji">📊</span>
+                最近 5 次结果
+            </div>
+            <div class="history-list" id="historyList">
+                <span class="empty-history">还没有转动记录哦～</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const COLORS = [
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7',
+            '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9',
+            '#F8B500', '#FF6F61', '#6B5B95', '#88B04B', '#F7CAC9',
+            '#92A8D1', '#955251', '#B565A7', '#009B77', '#DD4124'
+        ];
+
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const optionsInput = document.getElementById('optionsInput');
+        const spinBtn = document.getElementById('spinBtn');
+        const resultDisplay = document.getElementById('resultDisplay');
+        const historyList = document.getElementById('historyList');
+
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const radius = Math.min(centerX, centerY) - 20;
+
+        let currentRotation = 0;
+        let isSpinning = false;
+        let history = [];
+
+        function getOptions() {
+            return optionsInput.value
+                .split('\n')
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+        }
+
+        function drawWheel() {
+            const options = getOptions();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (options.length === 0) {
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+                ctx.fillStyle = '#e5e7eb';
+                ctx.fill();
+                ctx.strokeStyle = '#d1d5db';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                ctx.fillStyle = '#9ca3af';
+                ctx.font = '600 18px "Noto Sans SC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('请输入选项', centerX, centerY);
+                return;
+            }
+
+            const sliceAngle = (2 * Math.PI) / options.length;
+
+            for (let i = 0; i < options.length; i++) {
+                const startAngle = currentRotation + i * sliceAngle - Math.PI / 2;
+                const endAngle = startAngle + sliceAngle;
+
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+
+                ctx.fillStyle = COLORS[i % COLORS.length];
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                const textAngle = startAngle + sliceAngle / 2;
+                ctx.rotate(textAngle);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#fff';
+                const fontSize = options.length > 8 ? 13 : 15;
+                ctx.font = `bold ${fontSize}px "Noto Sans SC", sans-serif`;
+                ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                ctx.shadowBlur = 2;
+                ctx.shadowOffsetX = 1;
+                ctx.shadowOffsetY = 1;
+
+                const arcLength = radius * sliceAngle;
+                const maxTextWidth = arcLength * 0.7;
+                let displayText = options[i];
+                if (ctx.measureText(displayText).width > maxTextWidth) {
+                    while (displayText.length > 0 && ctx.measureText(displayText + '...').width > maxTextWidth) {
+                        displayText = displayText.slice(0, -1);
+                    }
+                    displayText += '...';
+                }
+
+                ctx.fillText(displayText, radius - 20, 5);
+                ctx.restore();
+            }
+
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 35, 0, 2 * Math.PI);
+            const gradient = ctx.createRadialGradient(centerX - 5, centerY - 5, 0, centerX, centerY, 35);
+            gradient.addColorStop(0, '#ffffff');
+            gradient.addColorStop(1, '#f3f4f6');
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            ctx.strokeStyle = '#e5e7eb';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = '#667eea';
+            ctx.font = 'bold 14px "Noto Sans SC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('GO!', centerX, centerY);
+        }
+
+        function spin() {
+            if (isSpinning) return;
+
+            const options = getOptions();
+            if (options.length < 2) {
+                alert('请至少输入2个选项！');
+                return;
+            }
+
+            isSpinning = true;
+            spinBtn.disabled = true;
+            resultDisplay.classList.remove('show');
+
+            const targetIndex = Math.floor(Math.random() * options.length);
+            const sliceAngle = (2 * Math.PI) / options.length;
+            const finalStopAngle = -(targetIndex * sliceAngle + sliceAngle / 2) + Math.PI / 2;
+            const fullRotations = 5 + Math.floor(Math.random() * 3);
+            const currentMod = currentRotation % (2 * Math.PI);
+            let delta = finalStopAngle - currentMod;
+            if (delta < 0) delta += 2 * Math.PI;
+            const targetRotation = currentRotation + fullRotations * 2 * Math.PI + delta;
+
+            function animate() {
+                const diff = targetRotation - currentRotation;
+                currentRotation += diff * 0.05;
+                drawWheel();
+
+                if (Math.abs(diff) < 0.001) {
+                    currentRotation = targetRotation;
+                    drawWheel();
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                    showResult(options[targetIndex]);
+                    addToHistory(options[targetIndex]);
+                } else {
+                    requestAnimationFrame(animate);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        function showResult(result) {
+            resultDisplay.textContent = `🎉 ${result}`;
+            resultDisplay.classList.add('show');
+        }
+
+        function addToHistory(result) {
+            history.unshift(result);
+            if (history.length > 5) {
+                history.pop();
+            }
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (history.length === 0) {
+                historyList.innerHTML = '<span class="empty-history">还没有转动记录哦～</span>';
+                return;
+            }
+
+            historyList.innerHTML = history.map((item, index) => `
+                <div class="history-item ${index === 0 ? 'latest' : ''}">
+                    <span class="index">${history.length - index}</span>
+                    ${item}
+                </div>
+            `).join('');
+        }
+
+        spinBtn.addEventListener('click', spin);
+        optionsInput.addEventListener('input', drawWheel);
+
+        drawWheel();
+    </script>
+</body>
+</html>
